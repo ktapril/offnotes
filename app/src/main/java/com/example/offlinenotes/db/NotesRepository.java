@@ -34,7 +34,8 @@ public class NotesRepository {
             NotesDbHelper.COLUMN_TITLE,
             NotesDbHelper.COLUMN_BODY,
             NotesDbHelper.COLUMN_CREATED_AT,
-            NotesDbHelper.COLUMN_UPDATED_AT
+            NotesDbHelper.COLUMN_UPDATED_AT,
+            NotesDbHelper.COLUMN_PINNED
     };
 
     private static final String SQL_INSERT =
@@ -42,8 +43,9 @@ public class NotesRepository {
                     + NotesDbHelper.COLUMN_TITLE + ", "
                     + NotesDbHelper.COLUMN_BODY + ", "
                     + NotesDbHelper.COLUMN_CREATED_AT + ", "
-                    + NotesDbHelper.COLUMN_UPDATED_AT
-                    + ") VALUES (?, ?, ?, ?)";
+                    + NotesDbHelper.COLUMN_UPDATED_AT + ", "
+                    + NotesDbHelper.COLUMN_PINNED
+                    + ") VALUES (?, ?, ?, ?, ?)";
 
     private static final String SQL_UPDATE =
             "UPDATE " + NotesDbHelper.TABLE_NOTES + " SET "
@@ -54,9 +56,11 @@ public class NotesRepository {
 
     private static final String SELECTION_BY_ID = NotesDbHelper.COLUMN_ID + " = ?";
 
-    /** Основная сортировка по updated_at DESC; id DESC — стабильный порядок при равных метках. */
+    /** Закрепленные заметки сверху, затем сортировка по дате изменения. */
     private static final String ORDER_BY_UPDATED_AT_DESC =
-            NotesDbHelper.COLUMN_UPDATED_AT + " DESC, " + NotesDbHelper.COLUMN_ID + " DESC";
+            NotesDbHelper.COLUMN_PINNED + " DESC, "
+                    + NotesDbHelper.COLUMN_UPDATED_AT + " DESC, "
+                    + NotesDbHelper.COLUMN_ID + " DESC";
 
     private final NotesDbHelper dbHelper;
 
@@ -87,6 +91,7 @@ public class NotesRepository {
                 statement.bindString(2, note.getBody());
                 statement.bindLong(3, note.getCreatedAt());
                 statement.bindLong(4, note.getUpdatedAt());
+                statement.bindLong(5, note.isPinned() ? 1 : 0);
 
                 long rowId = statement.executeInsert();
                 if (rowId != -1L) {
@@ -132,6 +137,29 @@ public class NotesRepository {
         }
     }
 
+
+    /**
+     * Изменяет признак закрепления заметки.
+     *
+     * @return число обновленных строк; 0 при отсутствии заметки или ошибке БД.
+     */
+    public int setPinned(long id, boolean pinned) {
+        if (id <= 0L) {
+            return 0;
+        }
+        try {
+            SQLiteDatabase db = dbHelper.getWritableDatabase();
+            android.content.ContentValues values = new android.content.ContentValues();
+            values.put(NotesDbHelper.COLUMN_PINNED, pinned ? 1 : 0);
+            return db.update(
+                    NotesDbHelper.TABLE_NOTES,
+                    values,
+                    SELECTION_BY_ID,
+                    new String[]{String.valueOf(id)});
+        } catch (SQLException e) {
+            return 0;
+        }
+    }
     /**
      * Удаляет заметку по id (параметризованный WHERE).
      *
@@ -211,7 +239,9 @@ public class NotesRepository {
                 cursor.getColumnIndexOrThrow(NotesDbHelper.COLUMN_CREATED_AT));
         long updatedAt = cursor.getLong(
                 cursor.getColumnIndexOrThrow(NotesDbHelper.COLUMN_UPDATED_AT));
-        return new Note(id, title, body, createdAt, updatedAt);
+        boolean pinned = cursor.getInt(
+                cursor.getColumnIndexOrThrow(NotesDbHelper.COLUMN_PINNED)) == 1;
+        return new Note(id, title, body, createdAt, updatedAt, pinned);
     }
 
     /** Единая защита от null-заметки и null/пустого заголовка перед записью. */

@@ -10,16 +10,38 @@
     android:paddingEnd="16dp"
     android:paddingBottom="12dp">
 
-    <!-- Заголовок заметки -->
-    <TextView
-        android:id="@+id/text_note_title"
+    <!-- Строка заголовка: значок закрепления (только у закреплённых) + заголовок -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="?android:attr/textColorPrimary"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <!-- Компактный значок 📌: скрыт у незакреплённых заметок.
+             Отдельный TextView — шрифт заголовка не затрагивается. -->
+        <TextView
+            android:id="@+id/text_note_pinned_icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginEnd="6dp"
+            android:text="📌"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <!-- Заголовок заметки -->
+        <TextView
+            android:id="@+id/text_note_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
 
     <!-- Фрагмент текста заметки -->
     <TextView

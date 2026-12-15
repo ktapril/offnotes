@@ -22,7 +22,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public final class NotesDbHelper extends SQLiteOpenHelper {
 
     public static final String DATABASE_NAME = "offline_notes.db";
-    public static final int DATABASE_VERSION = 2;
+    public static final int DATABASE_VERSION = 3;
 
     public static final String TABLE_NOTES = "notes";
     public static final String COLUMN_ID = "id";
@@ -30,6 +30,7 @@ public final class NotesDbHelper extends SQLiteOpenHelper {
     public static final String COLUMN_BODY = "body";
     public static final String COLUMN_CREATED_AT = "created_at";
     public static final String COLUMN_UPDATED_AT = "updated_at";
+    public static final String COLUMN_PINNED = "pinned";
 
     public static final String INDEX_NOTES_UPDATED_AT = "idx_notes_updated_at";
 
@@ -39,7 +40,8 @@ public final class NotesDbHelper extends SQLiteOpenHelper {
                     + COLUMN_TITLE + " TEXT NOT NULL, "
                     + COLUMN_BODY + " TEXT NOT NULL DEFAULT '', "
                     + COLUMN_CREATED_AT + " INTEGER NOT NULL, "
-                    + COLUMN_UPDATED_AT + " INTEGER NOT NULL"
+                    + COLUMN_UPDATED_AT + " INTEGER NOT NULL, "
+                    + COLUMN_PINNED + " INTEGER NOT NULL DEFAULT 0"
                     + ")";
 
     private static final String SQL_CREATE_INDEX_UPDATED_AT =
@@ -83,6 +85,9 @@ public final class NotesDbHelper extends SQLiteOpenHelper {
         if (oldVersion < 2) {
             migrateToVersion2(db);
         }
+        if (oldVersion < 3) {
+            migrateToVersion3(db);
+        }
     }
 
     /**
@@ -123,6 +128,15 @@ public final class NotesDbHelper extends SQLiteOpenHelper {
         db.execSQL(SQL_CREATE_INDEX_UPDATED_AT);
     }
 
+    /**
+     * Миграция 2 -> 3: добавление признака закрепления.
+     */
+    private void migrateToVersion3(SQLiteDatabase db) {
+        if (!hasColumn(db, TABLE_NOTES, COLUMN_PINNED)) {
+            db.execSQL("ALTER TABLE " + TABLE_NOTES
+                    + " ADD COLUMN " + COLUMN_PINNED + " INTEGER NOT NULL DEFAULT 0");
+        }
+    }
     /** Проверка наличия колонки. Cursor закрывается try-with-resources. */
     private static boolean hasColumn(SQLiteDatabase db, String tableName, String columnName) {
         try (Cursor cursor = db.rawQuery("PRAGMA table_info(" + tableName + ")", null)) {

@@ -21,6 +21,7 @@ public class Note {
     private String body;
     private long createdAt;
     private long updatedAt;
+    private boolean pinned;
 
     /** Пустая заметка (например, для черновика в UI). */
     public Note() {
@@ -37,11 +38,17 @@ public class Note {
 
     /** Полный конструктор: используется при чтении строки из БД. */
     public Note(long id, String title, String body, long createdAt, long updatedAt) {
+        this(id, title, body, createdAt, updatedAt, false);
+    }
+
+    /** Полный конструктор с признаком закрепления. */
+    public Note(long id, String title, String body, long createdAt, long updatedAt, boolean pinned) {
         this.id = id;
         setTitle(title);
         setBody(body);
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
+        this.pinned = pinned;
     }
 
     public long getId() {
@@ -84,6 +91,14 @@ public class Note {
 
     public void setUpdatedAt(long updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public boolean isPinned() {
+        return pinned;
+    }
+
+    public void setPinned(boolean pinned) {
+        this.pinned = pinned;
     }
 
     /** true, если заметка ещё не сохранена в БД. */
